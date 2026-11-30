@@ -352,7 +352,6 @@ namespace VRT.Transport.WebRTC
             {
                 return null;
             }
-            Debug.Log($"{Name()}: WebRTC frame available for {thread_index}, size={p_size}");
             byte[] messageBuffer = new byte[p_size];
             unsafe
             {
@@ -450,7 +449,6 @@ namespace VRT.Transport.WebRTC
             {
                 return null;
             }
-            Debug.Log($"{Name()}: WebRTC audio frame available, size={p_size}");
             byte[] messageBuffer = new byte[p_size];
             unsafe
             {
