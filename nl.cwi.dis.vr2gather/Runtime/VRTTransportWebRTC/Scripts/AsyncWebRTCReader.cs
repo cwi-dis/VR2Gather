@@ -4,6 +4,7 @@ using UnityEngine;
 using VRT.Core;
 using VRT.Orchestrator;
 using Cwipc;
+using VRT.NativeLibraries.Webrtc;
 
 #if !VRT_WITHOUT_STATS
 using Statistics = Cwipc.Statistics;
@@ -72,13 +73,27 @@ namespace VRT.Transport.WebRTC
                 // A thread that doesn't stop must not keep the application from quitting (cwi-dis/cwipc_unity#82, rule 5).
                 myThread.IsBackground = true;
 #if !VRT_WITHOUT_STATS
-                stats = new Stats(Name());
+                stats = new Stats(Name(), this);
 #endif
             }
 
             public string Name()
             {
                 return $"{parent.Name()}.{thread_index}";
+            }
+
+            // The connector's receive counters of our stream, cumulative (#465). False if there are none (yet):
+            // nothing of the stream has arrived, or the connection is gone.
+            bool ReadReceiveStats(out receive_stats st)
+            {
+                st = receive_stats.Create();
+                TransportProtocolWebRTC conn = parent.connection;
+                // peerConnected first: after clean_up() the connector reports the call as an error.
+                if (conn == null || !conn.peerConnected) return false;
+                int rv = parent.isAudio
+                    ? WebRTCConnectorPinvoke.get_audio_receive_stats((uint)parent.clientId, ref st)
+                    : WebRTCConnectorPinvoke.get_tile_receive_stats((uint)parent.clientId, (uint)thread_index, ref st);
+                return rv == 0;
             }
 
             public void Start()
@@ -163,12 +178,18 @@ namespace VRT.Transport.WebRTC
 #if !VRT_WITHOUT_STATS
             protected class Stats : Statistics
             {
-                public Stats(string name) : base(name) { }
+                WebRTCPullThread owner;
+                public Stats(string name, WebRTCPullThread _owner) : base(name)
+                {
+                    owner = _owner;
+                }
 
                 double statsTotalBytes;
                 double statsTotalPackets;
                 int statsAggregatePackets;
                 double statsDroppedPackets;
+                // The connector's counters at the previous record; the record gets the differences (#465).
+                receive_stats previousCounters;
                 
                 public void statsUpdate(int nBytes, bool dropped)
                 {
@@ -188,14 +209,37 @@ namespace VRT.Transport.WebRTC
 
                 protected override void OutputAggregate()
                 {
+                    // Frames lost before they reached us (#465): in the network (incomplete, missing) or in the
+                    // connector (skipped, late), and packets the connector rejected.
+                    double incomplete = 0, missing = 0, skipped = 0, late = 0, rejected = 0;
+                    // As doubles: frames_missing can go down (a late packet makes a missing frame pending).
+                    if (owner.ReadReceiveStats(out receive_stats now))
+                    {
+                        incomplete = (double)now.frames_incomplete - previousCounters.frames_incomplete;
+                        missing = (double)now.frames_missing - previousCounters.frames_missing;
+                        skipped = (double)now.frames_skipped - previousCounters.frames_skipped;
+                        late = (double)now.frames_late - previousCounters.frames_late;
+                        rejected = (double)now.packets_rejected - previousCounters.packets_rejected;
+                        previousCounters = now;
+                    }
                     OutputFields(
                         Rate("fps", statsTotalPackets),
                         Rate("fps_dropped", statsDroppedPackets),
+                        Rate("fps_incomplete", incomplete),
+                        Rate("fps_missing", missing),
+                        Rate("fps_skipped", skipped),
+                        Rate("fps_late", late),
+                        Rate("fps_rejected", rejected),
                         Rate("receive_bandwidth", statsTotalBytes, "F0"),
                         Average("bytes_per_packet", statsTotalBytes, statsTotalPackets, "F0"),
                         Field("aggregate_packets", statsAggregatePackets),
                         Field("n_packets", statsTotalPackets),
                         Field("n_dropped", statsDroppedPackets),
+                        Field("n_incomplete", incomplete),
+                        Field("n_missing", missing),
+                        Field("n_skipped", skipped),
+                        Field("n_late", late),
+                        Field("n_rejected", rejected),
                         Field("bytes", statsTotalBytes));
                     statsTotalBytes = 0;
                     statsTotalPackets = 0;
