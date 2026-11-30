@@ -5,19 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [next] - unreleased
+## [1.4.7] - 2026-12-01
 
-- Statistics: every component writes a final stats record when it stops, and the default `StatisticsConfig.interval` is final-only (`-1`); set an interval in `config.json` to get periodic records as before. Needs cwipc_unity with cwi-dis/cwipc_unity#89 (#451)
-- socket.io and TCP reflector readers and writers write stats records per stream, like the other transports, and every receiving reader and decoder has an instance number (#424)
-- Statistics: a record for every dropped frame (`drop=1, reason=...`); catch-up skips in the preparers count as `n_skipped`, frames nobody needs as `n_unused`. Needs cwipc_unity with cwi-dis/cwipc_unity#102 (#457)
-- Statistics: the version record says which render pipeline (BIRP or URP) a run used (#434)
-- Statistics: a record of each player's representation, so a fallback to an avatar shows in `stats.log` (#450)
-- Statistics: `latency_ms` is the lowest latency for voice too (was the mean), and point cloud `latency_max_ms` the highest age of what's on screen (was the highest at arrival). Needs cwipc_unity with cwi-dis/cwipc_unity#57 (#382)
-- Dash: no exception at application exit from the lldash#102 workaround (#448)
-- Statistics: socket.io and TCP reflector writers give a stream's orientation as `x`, `y`, `z` (was a field with commas in it), all writers independent of the locale (#181)
-- WebRTC: leaving a session no longer crashes the Editor on macOS; needs `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.7 (#442)
-- WebRTC: readers and writers wait quietly for the peer, with an error when the connector or the peer fails; needs `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.8 (#466, #468)
-- macOS players built by the CI have their native libraries inside the app bundle; needs `nl.cwi.dis.vr2gather.nativelibraries` 0.99.9 and `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.9 (cwi-dis/VR2G-nativeLibraries#3, cwi-dis/VR2G-nativeLibraries-webrtc#1)
+- Statistics for the 2024-spirit-lldash measurements: a final record from every component, a record for every dropped frame, the same latency definitions for point clouds and voice, the render pipeline and each player's representation, per-stream records for socket.io and the TCP reflector (#451, #457, #382, #434, #450, #424, #181)
+- WebRTC reviewed: loss is measurable per stage in the stats records, no warnings that need no action, clean start and stop, no Editor crash on macOS (#463, #449, #442, #464, #465, #466, #461, #468)
+- macOS players from the CI work again: their native libraries are inside the app bundle (cwi-dis/VR2G-nativeLibraries#3, cwi-dis/VR2G-nativeLibraries-webrtc#1)
+- Various minor bugs fixed (#448)
+- Changes that may need work in apps (#451, #382):
+  - requires cwipc_unity from its master branch (cwi-dis/cwipc_unity#57, cwi-dis/cwipc_unity#89, cwi-dis/cwipc_unity#102; not yet a release), `nl.cwi.dis.vr2gather.nativelibraries` 0.99.9 and `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.9;
+  - stats records only at the end by default: set `StatisticsConfig.interval` for periodic records;
+  - `latency_ms` and `latency_max_ms` have new meanings.
 
 ## [1.4.6] - 2026-11-24
 
