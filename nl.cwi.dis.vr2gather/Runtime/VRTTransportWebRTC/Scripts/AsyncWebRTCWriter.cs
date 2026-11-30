@@ -55,6 +55,13 @@ namespace VRT.Transport.WebRTC
 
         protected bool isAudio;
 
+        // When Start() ran, and whether a push thread has logged how long the writer waited for the peer, or that
+        // it has waited too long (#466).
+        System.Diagnostics.Stopwatch sinceStart;
+        int readyLogged = 0;
+        int notReadyLogged = 0;
+        const int peerReadyTimeoutMs = 10000;
+
         public override string Name()
         {
             return $"{GetType().Name}#{instanceNumber}";
@@ -115,6 +122,23 @@ namespace VRT.Transport.WebRTC
                     {
                         NativeMemoryChunk mc = (NativeMemoryChunk)queue.TryDequeue(AsyncWorker.DequeueTimeoutMs);
                         if (mc == null) continue;
+                        if (!parent.connection.IsReady)
+                        {
+                            // Before the peer is ready nobody can use the frame: not sent, not a drop (#466, #457).
+                            mc.free();
+#if !VRT_WITHOUT_STATS
+                            stats.statsUnused();
+#endif
+                            if (parent.sinceStart.ElapsedMilliseconds > peerReadyTimeoutMs && Interlocked.Exchange(ref parent.notReadyLogged, 1) == 0)
+                            {
+                                Debug.LogError($"{parent.Name()}: WebRTC peer not ready after {peerReadyTimeoutMs / 1000} s; nothing is sent");
+                            }
+                            continue;
+                        }
+                        if (Interlocked.Exchange(ref parent.readyLogged, 1) == 0)
+                        {
+                            Debug.Log($"{parent.Name()}: peer ready after {parent.sinceStart.ElapsedMilliseconds} ms");
+                        }
 #if !VRT_WITHOUT_STATS
                         stats.statsUpdate(mc.length);
 #endif
@@ -157,6 +181,17 @@ namespace VRT.Transport.WebRTC
                 double statsTotalBytes = 0;
                 double statsTotalPackets = 0;
                 int statsAggregatePackets = 0;
+                double statsTotalUnused = 0;
+
+                // A frame that arrived before the peer was ready, and was discarded (#466).
+                public void statsUnused()
+                {
+                    lock (statsLock)
+                    {
+                        statsTotalUnused++;
+                        MaybeOutput();
+                    }
+                }
 
                 public void statsUpdate(int nBytes)
                 {
@@ -176,9 +211,11 @@ namespace VRT.Transport.WebRTC
                         Average("bytes_per_packet", statsTotalBytes, statsTotalPackets, "F0"),
                         Field("aggregate_packets", statsAggregatePackets),
                         Field("n_packets", statsTotalPackets),
+                        Field("n_unused", statsTotalUnused),
                         Field("bytes", statsTotalBytes));
                     statsTotalBytes = 0;
                     statsTotalPackets = 0;
+                    statsTotalUnused = 0;
                 }
             }
 
@@ -272,6 +309,7 @@ namespace VRT.Transport.WebRTC
             Debug.Log($"{Name()}: nTracks={(uint)nTracks}, nTiles={(uint)nTiles}, nQualities={(uint)nQualities}");
 
             connection.RegisterTransmitter(nTracks, nTiles, nQualities);
+            sinceStart = System.Diagnostics.Stopwatch.StartNew();
 
             pusherThreads = new WebRTCPushThread[nTracks];
             for (int i = 0; i < nTracks; i++)

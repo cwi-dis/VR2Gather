@@ -27,7 +27,6 @@ namespace VRT.Transport.WebRTC
         public string logFileDirectory = null;
         public int debugLevel = 0;
 
-        const string api_version = "1.0";
         private string peerSFUAddress;
 
         // Settable parameters from config.json:
@@ -38,14 +37,33 @@ namespace VRT.Transport.WebRTC
         public string peerIPAddress = "127.0.0.1";
         
         public int myClientId = -1;
-        public bool peerConnected = false;
+        // The connector is initialized and the peer process started (by AllConnectionsDone()). volatile: read by
+        // the reader and writer threads.
+        public volatile bool peerConnected = false;
+
+        /// <summary>
+        /// Whether frames can be sent and received: the connector is initialized and the peer has said it is
+        /// ready (#466). Until then readers get nothing and writers don't hand frames to the connector.
+        /// </summary>
+        public bool IsReady
+        {
+            get
+            {
+                // peerConnected first: is_peer_ready() before initialize() or after clean_up() is an error.
+                return peerConnected && !peerExited && WebRTCConnectorPinvoke.is_peer_ready() != 0;
+            }
+        }
         
         private Process peerProcess;
+        // The peer process has ended without Stop() asking it to (#466). Readers and writers then stop waiting
+        // for it: IsReady is false.
+        private volatile bool peerExited = false;
+        private volatile bool stopping = false;
 
         private int nTransmitters = 0;
         private int nReceivers = 0;
         // Guards the Register/Unregister counters, which readers and writers change from their worker
-        // threads. Not lock(this): GetNextTile() and friends note that lock(this) deadlocks.
+        // threads. Not lock(this), which AllConnectionsDone() holds while it starts the connector and the peer.
         private readonly object registrationLock = new object();
         private int nTransmitterTracks = 0;
         private int nReceiverTracks = 0; // xxxjack needs to be set dynamically
@@ -138,7 +156,14 @@ namespace VRT.Transport.WebRTC
 
                 Debug.Log($"{Name()}: nReceiver={nReceivers}, nReceiverTracks={nReceiverTracks}, maxReceiverTracks={maxReceiverTracks}, nTransmitters={nTransmitters}, nTransmitterTracks={nTransmitterTracks}, nTracks={nTracks}, nTiles={nTiles}, nQualities={nQualities}");
                 //Thread.Sleep(2000);
-                int status = WebRTCConnectorPinvoke.initialize(peerIPAddress, (uint)peerUDPPort, peerIPAddress, (uint)peerUDPPort, (uint)nTracks, (uint)myClientId, api_version);
+                int status = WebRTCConnectorPinvoke.initialize(peerIPAddress, (uint)peerUDPPort, peerIPAddress, (uint)peerUDPPort, (uint)nTracks, (uint)myClientId);
+                if (status != 0)
+                {
+                    // The connector says why (API version, socket). Without it nothing can be sent or received;
+                    // no peer is started, and readers and writers keep waiting (#466).
+                    Debug.LogError($"{Name()}: WebRTCConnector initialize() failed, status={status}. No WebRTC transport in this session.");
+                    return;
+                }
 
                 // xxxjack this is not correct for built Unity players.
                 
@@ -146,6 +171,8 @@ namespace VRT.Transport.WebRTC
                 peerProcess.StartInfo.FileName = peerExecutablePath;
                 peerProcess.StartInfo.Arguments = $"-p :{peerUDPPort} -i -o -sfu {peerSFUAddress} -c {myClientId} -t {nTiles} -q {nQualities} -l {debugLevel}";
                 peerProcess.StartInfo.CreateNoWindow = !peerInWindow;
+                peerProcess.EnableRaisingEvents = true;
+                peerProcess.Exited += OnPeerExited;
 #if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
                 if (peerInWindow && peerWindowDontClose)
                 {
@@ -169,22 +196,36 @@ namespace VRT.Transport.WebRTC
                     peerProcess = null;
                 }
                
-                //Thread.Sleep(1000);
                 peerConnected = true;
                 Debug.Log($"{Name()}: WebRTCConnector initialized, status={status}");
             }
         }
 
-        // Use this for initialization
-      
+        // The peer process ended. Expected after Stop(); otherwise an error, once (#466).
+        private void OnPeerExited(object sender, EventArgs e)
+        {
+            if (stopping) return;
+            peerExited = true;
+            int exitCode = -1;
+            try
+            {
+                exitCode = ((Process)sender).ExitCode;
+            }
+            catch (InvalidOperationException)
+            {
+            }
+            Debug.LogError($"{Name()}: WebRTC peer exited unexpectedly, exit code {exitCode}. No more WebRTC data in this session.");
+        }
 
         public void Stop()
         {
+            stopping = true;
             if (nReceivers != 0 || nTransmitters != 0) {
                 Debug.LogError($"{Name()}: Stop() called while nReceivers={nReceivers}, nTransmitters={nTransmitters}");
             }
-            WebRTCConnectorPinvoke.clean_up();
+            // Before clean_up(): readers and writers check peerConnected before they call into the connector (#466).
             peerConnected = false;
+            WebRTCConnectorPinvoke.clean_up();
             // A stopped connection is not reused: the next session gets a fresh one, with its
             // track and tile counts starting at zero (cwi-dis/VR2Gather#422).
             lock (_InstanceLock)
@@ -297,173 +338,164 @@ namespace VRT.Transport.WebRTC
 
         public NativeMemoryChunk GetNextTile(int _clientId, int thread_index, uint fourcc)
         {
-            // xxxjack causes a deadlock: lock(this)
+            // Nothing to get until the peer is ready; the reader just tries again (#466).
+            if (!IsReady)
             {
-                if (!peerConnected)
+                return null;
+            }
+            // [jvdhooft]
+            // xxxjack the following code is very inefficient (all data is copied).
+            // See the comment in AsyncWebRTCWriter for details, but suffice it to say here that it's much better if
+            // retreive_tile had two sets of pointer, len.
+            int p_size = WebRTCConnectorPinvoke.get_tile_size((uint)_clientId, (uint)thread_index);
+            if (p_size <= 0)
+            {
+                return null;
+            }
+            Debug.Log($"{Name()}: WebRTC frame available for {thread_index}, size={p_size}");
+            byte[] messageBuffer = new byte[p_size];
+            unsafe
+            {
+                fixed (byte* bufferPointer = messageBuffer)
                 {
-                    Debug.LogWarning($"{Name()}: GetNextTile() called before peer connection");
-                    return null;
+                    WebRTCConnectorPinvoke.retrieve_tile(bufferPointer, (uint)p_size, (uint)_clientId, (uint)thread_index);
                 }
-                // [jvdhooft]
-                // xxxjack the following code is very inefficient (all data is copied).
-                // See the comment in AsyncWebRTCWriter for details, but suffice it to say here that it's much better if
-                // retreive_tile had two sets of pointer, len.
-                int p_size = WebRTCConnectorPinvoke.get_tile_size((uint)_clientId, (uint)thread_index);
-                if (p_size <= 0)
-                {
-                    return null;
-                }
-                Debug.Log($"{Name()}: WebRTC frame available for {thread_index}, size={p_size}");
-                byte[] messageBuffer = new byte[p_size];
-                unsafe
-                {
-                    fixed (byte* bufferPointer = messageBuffer)
-                    {
-                        WebRTCConnectorPinvoke.retrieve_tile(bufferPointer, (uint)p_size, (uint)_clientId, (uint)thread_index);
-                    }
-                }
-                int fourccReceived = BitConverter.ToInt32(messageBuffer, 0);
-                if (fourccReceived != fourcc)
-                {
-                    Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}");
-                }
-                int dataSize = BitConverter.ToInt32(messageBuffer, 4);
-                Timestamp timestamp = BitConverter.ToInt64(messageBuffer, 8);
-                NativeMemoryChunk mc = new NativeMemoryChunk(dataSize);
-                mc.metadata.timestamp = timestamp;
-                System.Runtime.InteropServices.Marshal.Copy(messageBuffer[16..], 0, mc.pointer, dataSize);
-                return mc;            }
+            }
+            int fourccReceived = BitConverter.ToInt32(messageBuffer, 0);
+            if (fourccReceived != fourcc)
+            {
+                Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}");
+            }
+            int dataSize = BitConverter.ToInt32(messageBuffer, 4);
+            Timestamp timestamp = BitConverter.ToInt64(messageBuffer, 8);
+            NativeMemoryChunk mc = new NativeMemoryChunk(dataSize);
+            mc.metadata.timestamp = timestamp;
+            System.Runtime.InteropServices.Marshal.Copy(messageBuffer[16..], 0, mc.pointer, dataSize);
+            return mc;
         }
 
         public bool SendTile(NativeMemoryChunk mc, int tile_number, int quality, uint fourcc)
         {
-            // xxxjack causes a deadlock: lock(this)
+            // The writer only calls this when IsReady (#466); this is the race with Stop(). We own mc: free it.
+            if (!peerConnected)
             {
-                if (!peerConnected)
-                {
-                    Debug.LogWarning($"{Name()}: SendTile() called before peer connection");
-                    return false;
-                }
-                // [jvdhooft]
-                // xxxjack the following code is very inefficient (all data is copied).
-                // NativeMemoryChunk has the data in an unmanaged buffer, and here we are copying it back to a
-                // managed byte array so that we can prepend the header.
-                //
-                // It would be better if send_tile would have two ptr, len sets so we could use the first one for the header
-                // and the second one for the data.
-                byte[] hdr = new byte[16];
-                var hdr1 = BitConverter.GetBytes(fourcc);
-                hdr1.CopyTo(hdr, 0);
-                var hdr2 = BitConverter.GetBytes((Int32)mc.length);
-                hdr2.CopyTo(hdr, 4);
-                var hdr3 = BitConverter.GetBytes(mc.metadata.timestamp);
-                hdr3.CopyTo(hdr, 8);
-                var buf = new byte[mc.length];
-                System.Runtime.InteropServices.Marshal.Copy(mc.pointer, buf, 0, mc.length);
                 mc.free();
-                byte[] messageBuffer = new byte[hdr.Length + buf.Length];
-                System.Buffer.BlockCopy(hdr, 0, messageBuffer, 0, hdr.Length);
-                System.Buffer.BlockCopy(buf, 0, messageBuffer, hdr.Length, buf.Length);
-                int actualLength;
-                int dataLength = hdr.Length + buf.Length;
-                unsafe
-                {
-                    fixed(byte* bufferPointer = messageBuffer)
-                    {
-                        actualLength = WebRTCConnectorPinvoke.send_tile(bufferPointer, (uint)dataLength, (uint)tile_number, (uint)quality);
-                    }
-                }
-                if (actualLength < dataLength) {
-                    Debug.LogWarning($"{Name()}: send_tile(..., {dataLength}) returned {actualLength}");
-                }
-                return true;                  
+                return false;
             }
+            // [jvdhooft]
+            // xxxjack the following code is very inefficient (all data is copied).
+            // NativeMemoryChunk has the data in an unmanaged buffer, and here we are copying it back to a
+            // managed byte array so that we can prepend the header.
+            //
+            // It would be better if send_tile would have two ptr, len sets so we could use the first one for the header
+            // and the second one for the data.
+            byte[] hdr = new byte[16];
+            var hdr1 = BitConverter.GetBytes(fourcc);
+            hdr1.CopyTo(hdr, 0);
+            var hdr2 = BitConverter.GetBytes((Int32)mc.length);
+            hdr2.CopyTo(hdr, 4);
+            var hdr3 = BitConverter.GetBytes(mc.metadata.timestamp);
+            hdr3.CopyTo(hdr, 8);
+            var buf = new byte[mc.length];
+            System.Runtime.InteropServices.Marshal.Copy(mc.pointer, buf, 0, mc.length);
+            mc.free();
+            byte[] messageBuffer = new byte[hdr.Length + buf.Length];
+            System.Buffer.BlockCopy(hdr, 0, messageBuffer, 0, hdr.Length);
+            System.Buffer.BlockCopy(buf, 0, messageBuffer, hdr.Length, buf.Length);
+            int actualLength;
+            int dataLength = hdr.Length + buf.Length;
+            unsafe
+            {
+                fixed(byte* bufferPointer = messageBuffer)
+                {
+                    actualLength = WebRTCConnectorPinvoke.send_tile(bufferPointer, (uint)dataLength, (uint)tile_number, (uint)quality);
+                }
+            }
+            if (actualLength < dataLength) {
+                Debug.LogWarning($"{Name()}: send_tile(..., {dataLength}) returned {actualLength}");
+            }
+            return true;                  
         }
     
         public NativeMemoryChunk GetNextAudioFrame(int _clientId, uint fourcc)
         {
-            // xxxjack causes a deadlock: lock(this)
+            // Nothing to get until the peer is ready; the reader just tries again (#466).
+            if (!IsReady)
             {
-                if (!peerConnected)
-                {
-                    Debug.LogWarning($"{Name()}: GetNextTile() called before peer connection");
-                    return null;
-                }
-                // [jvdhooft]
-                // xxxjack the following code is very inefficient (all data is copied).
-                // See the comment in AsyncWebRTCWriter for details, but suffice it to say here that it's much better if
-                // retreive_tile had two sets of pointer, len.
-                int p_size = WebRTCConnectorPinvoke.get_audio_size((uint)_clientId);
-                if (p_size <= 0)
-                {
-                    return null;
-                }
-                Debug.Log($"{Name()}: WebRTC audio frame available, size={p_size}");
-                byte[] messageBuffer = new byte[p_size];
-                unsafe
-                {
-                    fixed (byte* bufferPointer = messageBuffer)
-                    {
-                        WebRTCConnectorPinvoke.retrieve_audio(bufferPointer, (uint)p_size, (uint)_clientId);
-                    }
-                }
-                int fourccReceived = BitConverter.ToInt32(messageBuffer, 0);
-                if (fourccReceived != fourcc)
-                {
-                    Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}");
-                }
-                int dataSize = BitConverter.ToInt32(messageBuffer, 4);
-                Timestamp timestamp = BitConverter.ToInt64(messageBuffer, 8);
-                NativeMemoryChunk mc = new NativeMemoryChunk(dataSize);
-                mc.metadata.timestamp = timestamp;
-                System.Runtime.InteropServices.Marshal.Copy(messageBuffer[16..], 0, mc.pointer, dataSize);
-                return mc;            
+                return null;
             }
+            // [jvdhooft]
+            // xxxjack the following code is very inefficient (all data is copied).
+            // See the comment in AsyncWebRTCWriter for details, but suffice it to say here that it's much better if
+            // retreive_tile had two sets of pointer, len.
+            int p_size = WebRTCConnectorPinvoke.get_audio_size((uint)_clientId);
+            if (p_size <= 0)
+            {
+                return null;
+            }
+            Debug.Log($"{Name()}: WebRTC audio frame available, size={p_size}");
+            byte[] messageBuffer = new byte[p_size];
+            unsafe
+            {
+                fixed (byte* bufferPointer = messageBuffer)
+                {
+                    WebRTCConnectorPinvoke.retrieve_audio(bufferPointer, (uint)p_size, (uint)_clientId);
+                }
+            }
+            int fourccReceived = BitConverter.ToInt32(messageBuffer, 0);
+            if (fourccReceived != fourcc)
+            {
+                Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}");
+            }
+            int dataSize = BitConverter.ToInt32(messageBuffer, 4);
+            Timestamp timestamp = BitConverter.ToInt64(messageBuffer, 8);
+            NativeMemoryChunk mc = new NativeMemoryChunk(dataSize);
+            mc.metadata.timestamp = timestamp;
+            System.Runtime.InteropServices.Marshal.Copy(messageBuffer[16..], 0, mc.pointer, dataSize);
+            return mc;
         }
 
         public bool SendAudioFrame(NativeMemoryChunk mc, uint fourcc)
         {
-            // xxxjack causes a deadlock: lock(this)
+            // The writer only calls this when IsReady (#466); this is the race with Stop(). We own mc: free it.
+            if (!peerConnected)
             {
-                if (!peerConnected)
-                {
-                    Debug.LogWarning($"{Name()}: SendAudioFrame() called before peer connection");
-                    return false;
-                }
-                // [jvdhooft]
-                // xxxjack the following code is very inefficient (all data is copied).
-                // NativeMemoryChunk has the data in an unmanaged buffer, and here we are copying it back to a
-                // managed byte array so that we can prepend the header.
-                //
-                // It would be better if send_tile would have two ptr, len sets so we could use the first one for the header
-                // and the second one for the data.
-                byte[] hdr = new byte[16];
-                var hdr1 = BitConverter.GetBytes(fourcc);
-                hdr1.CopyTo(hdr, 0);
-                var hdr2 = BitConverter.GetBytes((Int32)mc.length);
-                hdr2.CopyTo(hdr, 4);
-                var hdr3 = BitConverter.GetBytes(mc.metadata.timestamp);
-                hdr3.CopyTo(hdr, 8);
-                var buf = new byte[mc.length];
-                System.Runtime.InteropServices.Marshal.Copy(mc.pointer, buf, 0, mc.length);
                 mc.free();
-                byte[] messageBuffer = new byte[hdr.Length + buf.Length];
-                System.Buffer.BlockCopy(hdr, 0, messageBuffer, 0, hdr.Length);
-                System.Buffer.BlockCopy(buf, 0, messageBuffer, hdr.Length, buf.Length);
-                int actualLength;
-                int dataLength = hdr.Length + buf.Length;
-                unsafe
-                {
-                    fixed(byte* bufferPointer = messageBuffer)
-                    {
-                        actualLength = WebRTCConnectorPinvoke.send_audio(bufferPointer, (uint)dataLength);
-                    }
-                }
-                if (actualLength < dataLength) {
-                    Debug.LogWarning($"{Name()}: send_audio(..., {dataLength}) returned {actualLength}");
-                }
-                return true;                  
+                return false;
             }
+            // [jvdhooft]
+            // xxxjack the following code is very inefficient (all data is copied).
+            // NativeMemoryChunk has the data in an unmanaged buffer, and here we are copying it back to a
+            // managed byte array so that we can prepend the header.
+            //
+            // It would be better if send_tile would have two ptr, len sets so we could use the first one for the header
+            // and the second one for the data.
+            byte[] hdr = new byte[16];
+            var hdr1 = BitConverter.GetBytes(fourcc);
+            hdr1.CopyTo(hdr, 0);
+            var hdr2 = BitConverter.GetBytes((Int32)mc.length);
+            hdr2.CopyTo(hdr, 4);
+            var hdr3 = BitConverter.GetBytes(mc.metadata.timestamp);
+            hdr3.CopyTo(hdr, 8);
+            var buf = new byte[mc.length];
+            System.Runtime.InteropServices.Marshal.Copy(mc.pointer, buf, 0, mc.length);
+            mc.free();
+            byte[] messageBuffer = new byte[hdr.Length + buf.Length];
+            System.Buffer.BlockCopy(hdr, 0, messageBuffer, 0, hdr.Length);
+            System.Buffer.BlockCopy(buf, 0, messageBuffer, hdr.Length, buf.Length);
+            int actualLength;
+            int dataLength = hdr.Length + buf.Length;
+            unsafe
+            {
+                fixed(byte* bufferPointer = messageBuffer)
+                {
+                    actualLength = WebRTCConnectorPinvoke.send_audio(bufferPointer, (uint)dataLength);
+                }
+            }
+            if (actualLength < dataLength) {
+                Debug.LogWarning($"{Name()}: send_audio(..., {dataLength}) returned {actualLength}");
+            }
+            return true;                  
         }
     }
 }
