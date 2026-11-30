@@ -430,10 +430,8 @@ namespace VRT.Transport.WebRTC
                     actualLength = WebRTCConnectorPinvoke.send_tile(bufferPointer, (uint)dataLength, (uint)tile_number, (uint)quality);
                 }
             }
-            if (actualLength < dataLength) {
-                Debug.LogWarning($"{Name()}: send_tile(..., {dataLength}) returned {actualLength}");
-            }
-            return true;                  
+            // Whether the frame went out; the writer records a refused one as a drop (#464).
+            return actualLength >= dataLength;
         }
     
         public NativeMemoryChunk GetNextAudioFrame(int _clientId, uint fourcc)
@@ -501,10 +499,8 @@ namespace VRT.Transport.WebRTC
                     actualLength = WebRTCConnectorPinvoke.send_audio(bufferPointer, (uint)dataLength);
                 }
             }
-            if (actualLength < dataLength) {
-                Debug.LogWarning($"{Name()}: send_audio(..., {dataLength}) returned {actualLength}");
-            }
-            return true;                  
+            // Whether the frame went out; the writer records a refused one as a drop (#464).
+            return actualLength >= dataLength;
         }
     }
 }

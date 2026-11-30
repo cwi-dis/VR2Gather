@@ -120,16 +120,21 @@ namespace VRT.Transport.WebRTC
                         {
                             Debug.Log($"{parent.Name()}: peer ready after {parent.sinceStart.ElapsedMilliseconds} ms");
                         }
-#if !VRT_WITHOUT_STATS
-                        stats.statsUpdate(mc.length);
-#endif
+                        // Before sending: SendTile() and SendAudioFrame() free mc.
+                        int nBytes = mc.length;
+                        bool sent;
                         if (parent.isAudio) {
-                            parent.connection.SendAudioFrame(mc, description.fourcc);
+                            sent = parent.connection.SendAudioFrame(mc, description.fourcc);
                         }
                         else
                         {
-                            parent.connection.SendTile(mc, tile_number, quality, description.fourcc);
+                            sent = parent.connection.SendTile(mc, tile_number, quality, description.fourcc);
                         }
+#if !VRT_WITHOUT_STATS
+                        // A frame the connector refused isn't sent: a drop, not counted in n_packets and bytes (#464).
+                        if (sent) stats.statsUpdate(nBytes);
+                        else stats.statsDropSend();
+#endif
 
                     }
                     Debug.Log($"{Name()}: Thread stopped");
@@ -163,6 +168,17 @@ namespace VRT.Transport.WebRTC
                 double statsTotalPackets = 0;
                 int statsAggregatePackets = 0;
                 double statsTotalUnused = 0;
+                double statsDrops = 0;
+
+                // A frame the connector refused to send: a drop (#464).
+                public void statsDropSend()
+                {
+                    lock (statsLock)
+                    {
+                        statsDrops++;
+                        OutputDrop(DropReason.Send);
+                    }
+                }
 
                 // A frame that arrived before the peer was ready, and was discarded (#466).
                 public void statsUnused()
@@ -193,10 +209,12 @@ namespace VRT.Transport.WebRTC
                         Field("aggregate_packets", statsAggregatePackets),
                         Field("n_packets", statsTotalPackets),
                         Field("n_unused", statsTotalUnused),
+                        Field("n_dropped", statsDrops),
                         Field("bytes", statsTotalBytes));
                     statsTotalBytes = 0;
                     statsTotalPackets = 0;
                     statsTotalUnused = 0;
+                    statsDrops = 0;
                 }
             }
 
