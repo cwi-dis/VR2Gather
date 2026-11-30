@@ -354,7 +354,7 @@
       "source": "local",
       "dependencies": {
         "nl.cwi.dis.vr2gather.nativelibraries": "0.99.8",
-        "nl.cwi.dis.vr2gather.nativelibraries.webrtc": "0.9.7",
+        "nl.cwi.dis.vr2gather.nativelibraries.webrtc": "0.9.8",
         "nl.cwi.dis.cwipc": "8.3.0",
         "com.itisnajim.socketiounity": "1.1.4",
         "com.unity.animation.rigging": "1.4.1",
@@ -380,7 +380,7 @@
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "53e59a312bb18d4b2c067d6fba53b9ef3faab2ce"
+      "hash": "0c73e8d25d7f6d126d2909a277b91e197806f288"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

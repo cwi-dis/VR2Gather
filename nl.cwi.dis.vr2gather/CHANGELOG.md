@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dash: no exception at application exit from the lldash#102 workaround (#448)
 - Statistics: socket.io and TCP reflector writers give a stream's orientation as `x`, `y`, `z` (was a field with commas in it), all writers independent of the locale (#181)
 - WebRTC: leaving a session no longer crashes the Editor on macOS; needs `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.7 (#442)
+- WebRTC: readers and writers wait quietly for the peer, with an error when the connector or the peer fails; needs `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.8 (#466, #468)
 
 ## [1.4.6] - 2026-11-24
 
