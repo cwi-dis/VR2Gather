@@ -335,8 +335,8 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "nl.cwi.dis.vr2gather.nativelibraries": "0.99.8",
-        "nl.cwi.dis.vr2gather.nativelibraries.webrtc": "0.9.8",
+        "nl.cwi.dis.vr2gather.nativelibraries": "0.99.9",
+        "nl.cwi.dis.vr2gather.nativelibraries.webrtc": "0.9.9",
         "nl.cwi.dis.cwipc": "8.3.0",
         "com.itisnajim.socketiounity": "1.1.4",
         "com.unity.animation.rigging": "1.4.1",
@@ -355,14 +355,14 @@
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "1c4eaf67bae730b51684534a1e74a3d1eae15880"
+      "hash": "5388f3d936d65a509fc03a8ae955e4e09c9a8b09"
     },
     "nl.cwi.dis.vr2gather.nativelibraries.webrtc": {
       "version": "git+https://github.com/cwi-dis/VR2G-nativeLibraries-webrtc?path=/nl.cwi.dis.vr2gather.nativelibraries.webrtc",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "0c73e8d25d7f6d126d2909a277b91e197806f288"
+      "hash": "3602d6ab93274681b4f7920dd41478c2efc494d2"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Statistics: socket.io and TCP reflector writers give a stream's orientation as `x`, `y`, `z` (was a field with commas in it), all writers independent of the locale (#181)
 - WebRTC: leaving a session no longer crashes the Editor on macOS; needs `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.7 (#442)
 - WebRTC: readers and writers wait quietly for the peer, with an error when the connector or the peer fails; needs `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.8 (#466, #468)
+- macOS players built by the CI have their native libraries inside the app bundle; needs `nl.cwi.dis.vr2gather.nativelibraries` 0.99.9 and `nl.cwi.dis.vr2gather.nativelibraries.webrtc` 0.9.9 (cwi-dis/VR2G-nativeLibraries#3, cwi-dis/VR2G-nativeLibraries-webrtc#1)
 
 ## [1.4.6] - 2026-11-24
 
