@@ -322,7 +322,7 @@ namespace VRT.Transport.WebRTC
                     Debug.LogWarning($"{Name()}: SetTileQualities() called before peer connection");
                     return false;
                 }
-                Debug.Log($"{Name()}: Send a control message to the SFU to adjust the delivered tile qualities to {tileQualities}");
+                Debug.Log($"{Name()}: Send a control message to the SFU to adjust the delivered tile qualities to {string.Join(",", tileQualities)}");
                 // TODO: Insert the correct peer ID here instead of 0
                 string message = "0," + string.Join(",", tileQualities);
                 byte[] byteArray = Encoding.UTF8.GetBytes(message);
@@ -361,16 +361,35 @@ namespace VRT.Transport.WebRTC
                     WebRTCConnectorPinvoke.retrieve_tile(bufferPointer, (uint)p_size, (uint)_clientId, (uint)thread_index);
                 }
             }
-            int fourccReceived = BitConverter.ToInt32(messageBuffer, 0);
+            return FrameFromMessage(messageBuffer, fourcc);
+        }
+
+        // A received message is a 16-byte header (4CC, data length, timestamp) and the data. Returns null, after an
+        // error, for a message that doesn't fit its header or has the wrong 4CC (#468).
+        private NativeMemoryChunk FrameFromMessage(byte[] messageBuffer, uint fourcc)
+        {
+            const int headerSize = 16;
+            if (messageBuffer.Length < headerSize)
+            {
+                Debug.LogError($"{Name()}: received frame of {messageBuffer.Length} bytes, shorter than its header; dropped");
+                return null;
+            }
+            uint fourccReceived = BitConverter.ToUInt32(messageBuffer, 0);
             if (fourccReceived != fourcc)
             {
-                Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}");
+                Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}; frame dropped");
+                return null;
             }
             int dataSize = BitConverter.ToInt32(messageBuffer, 4);
+            if (dataSize < 0 || dataSize > messageBuffer.Length - headerSize)
+            {
+                Debug.LogError($"{Name()}: received frame says {dataSize} bytes of data but has {messageBuffer.Length - headerSize}; dropped");
+                return null;
+            }
             Timestamp timestamp = BitConverter.ToInt64(messageBuffer, 8);
             NativeMemoryChunk mc = new NativeMemoryChunk(dataSize);
             mc.metadata.timestamp = timestamp;
-            System.Runtime.InteropServices.Marshal.Copy(messageBuffer[16..], 0, mc.pointer, dataSize);
+            System.Runtime.InteropServices.Marshal.Copy(messageBuffer, headerSize, mc.pointer, dataSize);
             return mc;
         }
 
@@ -442,17 +461,7 @@ namespace VRT.Transport.WebRTC
                     WebRTCConnectorPinvoke.retrieve_audio(bufferPointer, (uint)p_size, (uint)_clientId);
                 }
             }
-            int fourccReceived = BitConverter.ToInt32(messageBuffer, 0);
-            if (fourccReceived != fourcc)
-            {
-                Debug.LogError($"{Name()}: expected 4CC 0x{fourcc:x} got 0x{fourccReceived:x}");
-            }
-            int dataSize = BitConverter.ToInt32(messageBuffer, 4);
-            Timestamp timestamp = BitConverter.ToInt64(messageBuffer, 8);
-            NativeMemoryChunk mc = new NativeMemoryChunk(dataSize);
-            mc.metadata.timestamp = timestamp;
-            System.Runtime.InteropServices.Marshal.Copy(messageBuffer[16..], 0, mc.pointer, dataSize);
-            return mc;
+            return FrameFromMessage(messageBuffer, fourcc);
         }
 
         public bool SendAudioFrame(NativeMemoryChunk mc, uint fourcc)

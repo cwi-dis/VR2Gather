@@ -1,7 +1,5 @@
 using UnityEngine;
 using System;
-using System.Text;
-using System.Collections.Generic;
 using Cwipc;
 using VRT.Core;
 
@@ -19,18 +17,18 @@ namespace VRT.Transport.WebRTC
         public ITransportProtocolReader_Tiled Init(string _url, string userId, string streamName, string fourcc, IncomingTileDescription[] _tileDescriptors)
         {
             NoUpdateCallsNeeded();
-            connection = TransportProtocolWebRTC.Connect(_url);
-            clientId = GetClientIdFromUserId(userId);
-            isAudio = streamName == "audio";    
             lock (this)
             {
+                connection = TransportProtocolWebRTC.Connect(_url);
+                clientId = GetClientIdFromUserId(userId);
+                CheckClientId();
+                isAudio = streamName == "audio";
                 int nTiles = _tileDescriptors.Length;
                 receivers = new ReceiverInfo[nTiles];
                 for (int ti = 0; ti < nTiles; ti++)
                 {
                     ReceiverInfo ri = new ReceiverInfo();
                     ri.tileNumber = ti;
-                    ri.trackOrStream = new XxxjackTrackOrStream();
                     IncomingTileDescription td = _tileDescriptors[ti];
                     ri.tileDescriptor = td;
                     ri.outQueue = _tileDescriptors[ti].outQueue;
@@ -45,16 +43,9 @@ namespace VRT.Transport.WebRTC
             return this;
         }
 
-        /* public void setTileQualityIndex(int tileIndex, int qualityIndex)
-        {
-            Debug.Log($"{Name()}: setTileQualityIndex({tileIndex}, {qualityIndex})");
-            int portOffset = qualityIndex * receivers.Length;
-            Debug.LogWarning($"{Name()}: setTileQuanlityIndex not yet implemented");
-        } */
-
         public void setTileQualities(int[] tileQualities)
         {
-            Debug.Log($"{Name()}: setTileQualities({tileQualities})");
+            Debug.Log($"{Name()}: setTileQualities({string.Join(",", tileQualities)})");
             connection.SetTileQualities(tileQualities);
         }
     }

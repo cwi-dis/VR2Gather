@@ -1,15 +1,9 @@
 ﻿using System;
 using System.Threading;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using UnityEngine;
 using VRT.Core;
 using VRT.Orchestrator;
 using Cwipc;
-using System.Runtime.InteropServices;
-using AOT;
-// using UnityEditor.MemoryProfiler;
 
 #if !VRT_WITHOUT_STATS
 using Statistics = Cwipc.Statistics;
@@ -22,11 +16,10 @@ namespace VRT.Transport.WebRTC
     using IncomingTileDescription = Cwipc.StreamSupport.IncomingTileDescription;
 
     /// <summary>
-    /// Implementation of AsyncReader that connects to a TCP socket on a remote machine and receives
-    /// frames from that socket using a very simple protocol:
-    /// Each frame starts with a 16-byte header: 4 bytes 4CC, 4 bytes frame data length and 8 bytes timestamp. No
-    /// endianness conversion is done. After that we simply transmit the frame data bytes.
-    /// <seealso cref="AsyncTCPWriter"/>
+    /// Receives the frames of one stream of one remote participant over WebRTC, through the shared
+    /// TransportProtocolWebRTC connection, and puts them in an output queue. Each frame starts with a 16-byte
+    /// header: 4 bytes 4CC, 4 bytes frame data length and 8 bytes timestamp, no endianness conversion.
+    /// <seealso cref="AsyncWebRTCWriter"/>
     /// </summary>
     public class AsyncWebRTCReader : AsyncReader, ITransportProtocolReader
     {
@@ -35,24 +28,13 @@ namespace VRT.Transport.WebRTC
             return new AsyncWebRTCReader();
         }
 
-        
-        // xxxjack The next two types have to be replaced with whatever identifies our
-        // outgoing connection to our peer and whetever identifies the thing that we use to transmit a
-        // sequence of frames over
-        protected class XxxjackPeerConnection { };
-        protected class XxxjackTrackOrStream { };
-
-     
-
         protected class ReceiverInfo
         {
             public QueueThreadSafe outQueue;
-            public XxxjackTrackOrStream trackOrStream;
             public object tileDescriptor;
             public int tileNumber = -1;
             public uint fourcc;
         }
-        protected XxxjackPeerConnection peerConnection;
         protected ReceiverInfo[] receivers;
         static int instanceCounter = 0;
         int instanceNumber = instanceCounter++;
@@ -133,9 +115,6 @@ namespace VRT.Transport.WebRTC
                             return;
                         }
                         NativeMemoryChunk mc;
-                        if (parent.clientId <= 0) {
-                            Debug.LogError($"{Name()}: parent.clientId={parent.clientId}");
-                        }
                         if (parent.isAudio) {
                             mc = parent.connection.GetNextAudioFrame(parent.clientId, receiverInfo.fourcc);
                         }
@@ -229,12 +208,9 @@ namespace VRT.Transport.WebRTC
         }
         WebRTCPullThread[] threads;
 
-        SyncConfig.ClockCorrespondence clockCorrespondence; // Allows mapping stream clock to wall clock
-
-
         /// <summary>
-        /// Create a WebRTC reader (client).
-        /// The URL should be of the form tcp://host:post.
+        /// Create a WebRTC reader for one stream of the participant userId.
+        /// The URL is that of the SFU.
         /// </summary>
         /// <param name="_url">The server to connect to</param>
         /// <param name="fourcc">The 4CC of the frames expected on the stream</param>
@@ -248,12 +224,12 @@ namespace VRT.Transport.WebRTC
                 isAudio = (streamName == "audio");
                 clientId = GetClientIdFromUserId(userId);
                 Debug.LogWarning($"{Name()}: Use client-id {clientId} for remote sender");
+                CheckClientId();
                 receivers = new ReceiverInfo[]
                 {
                     new ReceiverInfo()
                     {
                         outQueue = outQueue,
-                        trackOrStream = new XxxjackTrackOrStream(),
                         fourcc = StreamSupport.VRT_4CC(fourcc[0], fourcc[1], fourcc[2], fourcc[3])
                     },
                 };
@@ -268,6 +244,15 @@ namespace VRT.Transport.WebRTC
         protected int GetClientIdFromUserId(string userId) {
             User user = VRTOrchestratorSingleton.Comm.CurrentSession.GetUser(userId);
             return user.webRTCClientId;
+        }
+
+        // Once, in Init(): the pull threads don't check it (#468).
+        protected void CheckClientId()
+        {
+            if (clientId <= 0)
+            {
+                Debug.LogError($"{Name()}: no valid WebRTC client ID for the remote participant: {clientId}");
+            }
         }
 
         public override void Stop()

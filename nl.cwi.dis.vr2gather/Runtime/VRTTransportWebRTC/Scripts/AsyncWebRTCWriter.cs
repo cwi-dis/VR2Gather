@@ -1,14 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using UnityEngine;
-using System.Runtime.InteropServices;
-using System.Drawing;
 using System.Threading;
 using VRT.Core;
-// using UnityEditor.MemoryProfiler;
 
 #if !VRT_WITHOUT_STATS
 using Statistics = Cwipc.Statistics;
@@ -22,32 +15,20 @@ namespace VRT.Transport.WebRTC
     using OutgoingStreamDescription = Cwipc.StreamSupport.OutgoingStreamDescription;
 
     /// <summary>
-    /// Class that writes frames over WebRTC
-    ///
-    /// The class supports sending tiled streams, by creating multiple servers (on increasing port numbers).
+    /// Sends the frames of one outgoing stream over WebRTC, through the shared TransportProtocolWebRTC
+    /// connection. A tiled stream (or one with several qualities) gets one push thread per tile and quality.
     /// </summary>
     public class AsyncWebRTCWriter : AsyncWriter, ITransportProtocolWriter
     {
-
-        // xxxjack The next two types have to be replaced with whatever identifies our
-        // outgoing connection to our peer and whetever identifies the thing that we use to transmit a
-        // sequence of frames over
-        protected class XxxjackPeerConnection { };
-        protected class XxxjackTrackOrStream { };
-
-       
-
         protected struct WebRTCStreamDescription
         {
             public int index;
             public int tileNumber;
             public int quality;
-            public XxxjackTrackOrStream trackOrStream;
             public uint fourcc;
             public QueueThreadSafe inQueue;
         };
 
-        protected XxxjackPeerConnection peerConnection;
         static int instanceCounter = 0;
         int instanceNumber = instanceCounter++;
 
@@ -224,8 +205,6 @@ namespace VRT.Transport.WebRTC
         }
  
         WebRTCPushThread[] pusherThreads;
-        System.Diagnostics.Process process_writer;
-        System.Diagnostics.Process process_reader;
 
     static public ITransportProtocolWriter Factory()
         {
@@ -234,16 +213,14 @@ namespace VRT.Transport.WebRTC
         protected TransportProtocolWebRTC connection;
 
         /// <summary>
-        /// Setup a WebRTC output (transmitter)
-        /// Probably needs to open a connection to a WebRTC server.
+        /// Set up a WebRTC output (transmitter) for one stream.
         /// </summary>
-        /// <param name="_url">Where the server should ser on</param>
+        /// <param name="_url">The URL of the SFU</param>
         /// <param name="fourcc">4CC media type</param>
         /// <param name="_descriptions">Array of stream descriptions</param>
         public ITransportProtocolWriter Init(string _url, string userId, string streamName, string fourcc, OutgoingStreamDescription[] _descriptions)
         {
             NoUpdateCallsNeeded();
-            connection = TransportProtocolWebRTC.Connect(_url);
             isAudio = (streamName == "audio");
             if (string.IsNullOrEmpty(_url))
             {
@@ -276,7 +253,6 @@ namespace VRT.Transport.WebRTC
                     index = (int)_descriptions[i].tileNumber + (portsPerQuality * _descriptions[i].qualityIndex),
                     tileNumber = (int)_descriptions[i].tileNumber,
                     quality = _descriptions[i].qualityIndex,
-                    trackOrStream = new XxxjackTrackOrStream(),
                     fourcc = fourccInt,
                     inQueue = _descriptions[i].inQueue
                 };
@@ -357,16 +333,5 @@ namespace VRT.Transport.WebRTC
 
         protected override void AsyncUpdate() {}
 
-#if xxxjack_disabled
-        public override SyncConfig.ClockCorrespondence GetSyncInfo()
-        {
-            System.TimeSpan sinceEpoch = System.DateTime.UtcNow - new System.DateTime(1970, 1, 1);
-            return new SyncConfig.ClockCorrespondence
-            {
-                wallClockTime = (Timestamp)sinceEpoch.TotalMilliseconds,
-                streamClockTime = uploader.get_media_time(1000)
-            };
-        }
-#endif
     }
 }
