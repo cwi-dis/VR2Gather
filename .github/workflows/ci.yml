@@ -396,6 +396,10 @@ jobs:
         if: matrix.arch == 'arm64'
         run: |
           cd Builds/StandaloneOSX
+          # The native libraries packages copy their libraries into the bundle after Unity has signed it,
+          # which breaks the signature ("damaged" on macOS): sign it ad hoc again (#469).
+          codesign --force --deep -s - VR2Gather.app
+          codesign --verify --deep --strict VR2Gather.app
           zip -qry "$GITHUB_WORKSPACE/VR2Gather-macos-universal.zip" . -x '*DoNotShip*' '*DontShip*' '*.DS_Store'
 
       - uses: actions/upload-artifact@v7
