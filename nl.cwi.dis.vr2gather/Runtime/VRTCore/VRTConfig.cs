@@ -30,7 +30,7 @@ namespace VRT.Core
         public string userConfigFilename;
         [Tooltip("Introspection: Config override JSON file used")]
         public string configOverrideFilename;
-        [Tooltip("If nonzero: target frame rate. -1 is system default. (ignored when using HMD)")]
+        [Tooltip("If nonzero: target frame rate. -1 is system default. A positive value also turns vsync off, so the cap works without a display. (ignored when using HMD)")]
         public int targetFrameRate = -1; // system default framerate
         [Tooltip("Disable VR even if it could be supported")]
         public bool disableVR = false;
@@ -488,7 +488,11 @@ namespace VRT.Core
                 Application.targetFrameRate = this.targetFrameRate;
                 if (Application.targetFrameRate > 0)
                 {
-                    Debug.LogWarning($"VRTCore.Config: Application.targetFrameRate set to {Application.targetFrameRate}");
+                    // Unity ignores targetFrameRate while vsync is on, and vsync doesn't throttle
+                    // without an active display (monitor asleep, headless): the player then renders
+                    // at thousands of frames per second (#473). XR runtimes ignore both settings.
+                    QualitySettings.vSyncCount = 0;
+                    Debug.LogWarning($"VRTCore.Config: Application.targetFrameRate set to {Application.targetFrameRate}, QualitySettings.vSyncCount set to {QualitySettings.vSyncCount}");
                 }
             }
             // Initialize some other modules that have their own configuration.
