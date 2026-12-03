@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.8] - 2026-12-03
+
+- `targetFrameRate` in `config.json` also turns vsync off, so the frame rate cap works without a display (#473)
+- macOS players from the CI: the app is signed again after the native libraries are copied in (#469)
+- CI builds with cwipc 8.3.1 (cwi-dis/cwipc#354)
+
 ## [1.4.7] - 2026-12-01
 
 - Statistics for the 2024-spirit-lldash measurements: a final record from every component, a record for every dropped frame, the same latency definitions for point clouds and voice, the render pipeline and each player's representation, per-stream records for socket.io and the TCP reflector (#451, #457, #382, #434, #450, #424, #181)
