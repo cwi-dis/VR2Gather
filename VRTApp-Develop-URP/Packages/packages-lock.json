@@ -346,7 +346,7 @@
         "com.unity.inputsystem": "1.8.1",
         "com.unity.xr.interaction.toolkit": "3.3.0"
       },
-      "hash": "b04e9704a0cd051f53c244d885088c49631b293a"
+      "hash": "b797c77d3d79aaa49b2a56e6db1b431673798dc2"
     },
     "nl.cwi.dis.vr2gather": {
       "version": "file:../../nl.cwi.dis.vr2gather",
@@ -355,7 +355,7 @@
       "dependencies": {
         "nl.cwi.dis.vr2gather.nativelibraries": "0.99.9",
         "nl.cwi.dis.vr2gather.nativelibraries.webrtc": "0.9.9",
-        "nl.cwi.dis.cwipc": "8.3.0",
+        "nl.cwi.dis.cwipc": "8.3.2",
         "com.itisnajim.socketiounity": "1.1.4",
         "com.unity.animation.rigging": "1.4.1",
         "com.unity.inputsystem": "1.8.1",

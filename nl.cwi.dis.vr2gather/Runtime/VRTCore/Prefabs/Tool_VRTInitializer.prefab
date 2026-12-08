@@ -132,6 +132,7 @@ MonoBehaviour:
     outputFile: 
     outputIntervalOverride: 0
     inputFile: 
+    playbackSpeed: 1
   RepresentationConfig:
     userName: 
     representation: 1

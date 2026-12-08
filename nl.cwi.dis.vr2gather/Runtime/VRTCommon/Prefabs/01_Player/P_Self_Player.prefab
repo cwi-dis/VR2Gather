@@ -2932,6 +2932,53 @@ MonoBehaviour:
   isPlayingBack: 0
   isRecording: 0
   debug: 0
+--- !u!1 &5121664173973058761
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6887339781042086956}
+  - component: {fileID: 1285764438084204926}
+  m_Layer: 0
+  m_Name: HeadIndicator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &6887339781042086956
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5121664173973058761}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8546199525819615021}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1285764438084204926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5121664173973058761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9f18e36d59094f84b6f5761d20586d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cwipc::Cwipc.HeadIndicator
+  radius: 0.12
+  lineWidth: 0.005
+  hideAfter: 1
 --- !u!1 &5199697166663519377
 GameObject:
   m_ObjectHideFlags: 0
@@ -8076,6 +8123,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 8952827259512288391}
+    - targetCorrespondingSourceObject: {fileID: 3132224710745871621, guid: 21abad33e8196954b8f19e6b888a67a4,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6887339781042086956}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 5131421326051842195, guid: 21abad33e8196954b8f19e6b888a67a4,
         type: 3}
@@ -8113,6 +8164,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1838982925145587368}
+    - targetCorrespondingSourceObject: {fileID: 426937040433907628, guid: 21abad33e8196954b8f19e6b888a67a4,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 629492550516090169}
     - targetCorrespondingSourceObject: {fileID: 4012052827202430640, guid: 21abad33e8196954b8f19e6b888a67a4,
         type: 3}
       insertIndex: -1
@@ -8365,6 +8420,45 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 6768302171833389608}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &629492550516090169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6341382799821854084}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff0ef4ec51e4c47febed52d4c6cfa59a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cwipc::Cwipc.HeadDetector
+  pointCloudPipeline: {fileID: 0}
+  pointCloudTransform: {fileID: 0}
+  compareWith: {fileID: 6931174748990271404}
+  detectionInterval: 0.2
+  octreeVoxelization: 0
+  writeStats: 1
+  headDetected:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1285764438084204926}
+        m_TargetAssemblyTypeName: Cwipc.HeadIndicator, Cwipc
+        m_MethodName: Show
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  worldCentroid: {x: 0, y: 0, z: 0}
+  worldTop: {x: 0, y: 0, z: 0}
+  confidence: 0
+  timestamp: 0
+  diagnostics: 
+  detectionDurationMs: 0
 --- !u!4 &6381676664954128352 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 395634977143772616, guid: 21abad33e8196954b8f19e6b888a67a4,
@@ -8416,6 +8510,12 @@ Transform:
 --- !u!1 &8437315033426740478 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2952826054765745878, guid: 21abad33e8196954b8f19e6b888a67a4,
+    type: 3}
+  m_PrefabInstance: {fileID: 6768302171833389608}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8546199525819615021 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3132224710745871621, guid: 21abad33e8196954b8f19e6b888a67a4,
     type: 3}
   m_PrefabInstance: {fileID: 6768302171833389608}
   m_PrefabAsset: {fileID: 0}

@@ -23,6 +23,7 @@ At the moment this only works for experiences that consist of a single scene (as
 - Edit `config.json` and
   - change `RepresentationConfig.RepresentationPointcloudConfig.CameraConfig.configFilename` to refer to the new cameraconfig file created in the previous step
   - set `PositionRecorderConfig.inputFile` to `positionfilename`, the relative or absolute pathname where the timestamped JSON position data will be played back from,
+  - if the point cloud recording doesn't play at its recorded speed, set `PositionRecorderConfig.playbackSpeed` to match: Kinect recordings deliver one recording frame per point cloud read, so a 30 fps recording read at `frameRate` 15 plays at half speed and needs `playbackSpeed` 0.5 (#476, #475),
 - Run the session. Now, for this user the point clouds should be taken from the recording of the previous session, and the users position and orientation should also be played back from the previous session.
 
 ## Notes

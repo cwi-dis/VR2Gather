@@ -108,6 +108,7 @@ namespace VRT.UserRepresentation.PointCloud
             // Create renderer and preparer for self-view.
             //
             QueueThreadSafe selfPreparerQueue = _CreateRendererAndPreparer();
+            _ConfigureHeadDetector();
 
             //
             // Allocate queues we need for this sourceType
@@ -344,6 +345,31 @@ namespace VRT.UserRepresentation.PointCloud
                 return null;
             }
             return pcReader.GetPosition();
+        }
+
+        // Pass-through, until cwi-dis/cwipc_unity#107.
+        public DetectedHead? DetectHead(bool octreeVoxelization = false)
+        {
+            AsyncPointCloudReader pcReader = reader as AsyncPointCloudReader;
+            if (pcReader == null)
+            {
+                return null;
+            }
+            return pcReader.DetectHead(octreeVoxelization);
+        }
+
+        /// <summary>
+        /// Switch the head detector (and its indicator) of the self player on or off from
+        /// config.json (#474). Both are in the prefab, disabled, wired in the Inspector.
+        /// </summary>
+        void _ConfigureHeadDetector()
+        {
+            var cfg = VRTConfig.Instance.HeadDetectorConfig;
+            if (!TryGetComponent(out HeadDetector detector)) return;
+            detector.enabled = cfg.enabled;
+            detector.detectionInterval = cfg.detectionInterval;
+            HeadIndicator indicator = GetComponentInChildren<HeadIndicator>(true);
+            if (indicator != null) indicator.gameObject.SetActive(cfg.enabled && cfg.showIndicator);
         }
 
         public int GetCameraCount()

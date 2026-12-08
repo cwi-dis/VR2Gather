@@ -42,6 +42,8 @@ namespace VRT.Pilots.Common
         public Transform CameraTransform;
         string inputFile;
         string outputFile;
+        // Playback only: the recorded timestamps are played at this speed (#476).
+        double playbackSpeed = 1.0;
 
         System.DateTime epoch = System.DateTime.UnixEpoch;
 
@@ -76,6 +78,9 @@ namespace VRT.Pilots.Common
             if (VRTConfig.Instance.PositionRecorderConfig.outputIntervalOverride > 0) {
                 timeInterval = VRTConfig.Instance.PositionRecorderConfig.outputIntervalOverride;
             }
+            if (VRTConfig.Instance.PositionRecorderConfig.playbackSpeed > 0) {
+                playbackSpeed = VRTConfig.Instance.PositionRecorderConfig.playbackSpeed;
+            }
             isPlayingBack = !string.IsNullOrEmpty(inputFile);
             isRecording = !string.IsNullOrEmpty(outputFile);
             if ( !isPlayingBack && !isRecording ) {
@@ -87,7 +92,7 @@ namespace VRT.Pilots.Common
                 Statistics.Output(Name(), $"outputFile={outputFile}, interval_ms={timeInterval}");
             }
             if (isPlayingBack) {
-                Statistics.Output(Name(), $"inputFile={inputFile}");
+                Statistics.Output(Name(), $"inputFile={inputFile}, playbackSpeed={playbackSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
             }
 #endif
         }
@@ -134,6 +139,9 @@ namespace VRT.Pilots.Common
             } 
         }
 
+        /// <summary>
+        /// Milliseconds since the first call.
+        /// </summary>
         int currentTime() {
             System.DateTime now = System.DateTime.Now;
             if (epoch == System.DateTime.UnixEpoch) {
@@ -141,6 +149,14 @@ namespace VRT.Pilots.Common
             }
             double tsFloat = (now - epoch).TotalMilliseconds;
             return (int)tsFloat;
+        }
+
+        /// <summary>
+        /// Playback clock: currentTime() scaled by playbackSpeed, so it can be compared directly
+        /// with the recorded timestamps (#476).
+        /// </summary>
+        int playbackTime() {
+            return (int)(currentTime() * playbackSpeed);
         }
 
         void RecordSample(int now) {
@@ -182,7 +198,7 @@ namespace VRT.Pilots.Common
 
         void PlaybackSample()
         {
-            int now = currentTime();
+            int now = playbackTime();
             if (nextPosition == null || nextPosition.ts < now) {
                 if (!PopSample()) {
                     return;
@@ -197,13 +213,6 @@ namespace VRT.Pilots.Common
                 CameraTransform.position = nextPosition.c_pos;
                 CameraTransform.rotation = nextPosition.c_rot;
                 previousPosition = nextPosition;
-                if (positionData.positions.Count == 0)
-                {
-                    isPlayingBack = false;
-                    Debug.Log($"{Name()}: End of data, stop playback");
-                    return;
-                }
-                positionData.positions.RemoveAt(0);
                 return;
             }
             // Otherwise we lerp.

@@ -228,9 +228,23 @@ namespace VRT.Core
             public int outputIntervalOverride;
             [Tooltip("If non-empty, file where user location and gaze orientation are played back from")]
             public string inputFile;
+            [Tooltip("Playback speed factor, 1 is the recorded speed. For example 0.5 to match a 30 fps Kinect recording read at 15 fps (#476)")]
+            public float playbackSpeed = 1.0f;
         }
         [Tooltip("Parameters for saving or playing back user position (PositionRecorder; called PositionTrackerConfig until 1.4.6)")]
         public PositionRecorderConfigType PositionRecorderConfig;
+
+        [Serializable]
+        public class HeadDetectorConfigType {
+            [Tooltip("Detect the head in the self point cloud and write it as stats records, with the camera position (cwipc_unity HeadDetector)")]
+            public bool enabled = false;
+            [Tooltip("Seconds between detections")]
+            public float detectionInterval = 0.2f;
+            [Tooltip("Show the detected head as three circles, coloured by confidence (red 0, green 1)")]
+            public bool showIndicator = false;
+        }
+        [Tooltip("Head detector on the self point cloud (#474)")]
+        public HeadDetectorConfigType HeadDetectorConfig;
 
         [Serializable]
         public class RepresentationConfigType

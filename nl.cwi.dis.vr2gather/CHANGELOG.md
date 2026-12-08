@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [next] - unreleased
 
+- Head detector on the self point cloud, for measuring point cloud vs. head position desync (#474, cwi-dis/cwipc_unity#106)
+- Position playback speed factor `PositionRecorderConfig.playbackSpeed`, to match Kinect recordings that play at half speed (#476)
+
 ## [1.4.8] - 2026-12-03
 
 - `targetFrameRate` in `config.json` also turns vsync off, so the frame rate cap works without a display (#473)
