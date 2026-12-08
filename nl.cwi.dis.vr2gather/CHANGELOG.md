@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [next] - unreleased
+
 ## [1.4.9] - 2026-12-08
 
 - Self point cloud and position playback stay together: a position playback speed factor `PositionRecorderConfig.playbackSpeed`, and a head detector to measure the drift (#476, #474, cwi-dis/cwipc_unity#106)
