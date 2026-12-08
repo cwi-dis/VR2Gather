@@ -5,10 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [next] - unreleased
+## [1.4.9] - 2026-12-08
 
-- Head detector on the self point cloud, for measuring point cloud vs. head position desync (#474, cwi-dis/cwipc_unity#106)
-- Position playback speed factor `PositionRecorderConfig.playbackSpeed`, to match Kinect recordings that play at half speed (#476)
+- Self point cloud and position playback stay together: a position playback speed factor `PositionRecorderConfig.playbackSpeed`, and a head detector to measure the drift (#476, #474, cwi-dis/cwipc_unity#106)
+- Requires cwipc_unity 8.3.2
 
 ## [1.4.8] - 2026-12-03
 
