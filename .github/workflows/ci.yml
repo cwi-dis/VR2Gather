@@ -326,18 +326,13 @@ jobs:
           if-no-files-found: error
 
   # macOS: Unity runs directly on the runner; cwipc from cwipc's install-cwipc action.
-  # arm64 on every run (unlike cwipc_unity: runner scarcity hasn't been a problem, #355); Intel
-  # only on master and when started by hand (#431), for as long as we still have Intel Macs in use.
+  # arm64 on every run (unlike cwipc_unity: runner scarcity hasn't been a problem, #355).
+  # No Intel runner any more (there was one on master until December 2026, #431): Homebrew has no
+  # bottles for Intel macOS, so installing cwipc there compiles some 110 dependencies (llvm,
+  # gcc, ...) from source, for hours. The player is universal anyway (see Zip below).
   build-macos:
-    name: Build (macOS ${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # Intel takes about 40 minutes (no Editor cache, game-ci/unity-builder#869): only on
-        # master, or when the workflow is started by hand (#431). arm64 on every run.
-        include: >-
-          ${{ fromJSON((github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') && '[{"arch": "arm64", "runner": "macos-15", "hub-arch": "arm64", "hub-sha256": "e04d0320daf5df3d460435320222d8f4981f1388ecb0b5b22482ad98a9bbbf85"}, {"arch": "intel", "runner": "macos-15-intel", "hub-arch": "x64", "hub-sha256": "ec2b1cea97ba8c418cd87c9e216294224ac7cee393fa84c6d6b1d98d1f963b92"}]' || '[{"arch": "arm64", "runner": "macos-15", "hub-arch": "arm64", "hub-sha256": "e04d0320daf5df3d460435320222d8f4981f1388ecb0b5b22482ad98a9bbbf85"}]') }}
-    runs-on: ${{ matrix.runner }}
+    name: Build (macOS arm64)
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -346,9 +341,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: VRTApp-Develop/Library
-          key: Library-macOS-${{ matrix.arch }}-${{ hashFiles('VRTApp-Develop/Packages/**', 'VRTApp-Develop/ProjectSettings/**', 'nl.cwi.dis.vr2gather/package.json') }}
+          key: Library-macOS-arm64-${{ hashFiles('VRTApp-Develop/Packages/**', 'VRTApp-Develop/ProjectSettings/**', 'nl.cwi.dis.vr2gather/package.json') }}
           restore-keys: |
-            Library-macOS-${{ matrix.arch }}-
+            Library-macOS-arm64-
 
       - id: cwipc
         uses: cwi-dis/cwipc/.github/actions/install-cwipc@v8.3.1
@@ -363,8 +358,8 @@ jobs:
         run: |
           v=3.22.6
           dmg="$RUNNER_TEMP/UnityHubSetup.dmg"
-          curl -fsSL -o "$dmg" "https://public-cdn.cloud.unity3d.com/hub/prod/$v/UnityHubSetup-$v-${{ matrix.hub-arch }}.dmg"
-          echo "${{ matrix.hub-sha256 }}  $dmg" | shasum -a 256 -c -
+          curl -fsSL -o "$dmg" "https://public-cdn.cloud.unity3d.com/hub/prod/$v/UnityHubSetup-$v-arm64.dmg"
+          echo "e04d0320daf5df3d460435320222d8f4981f1388ecb0b5b22482ad98a9bbbf85  $dmg" | shasum -a 256 -c -
           mnt=$(hdiutil attach -nobrowse -readonly "$dmg" | sed -n 's/.*\(\/Volumes\/.*\)$/\1/p' | tail -1)
           cp -R "$mnt/Unity Hub.app" /Applications/
           hdiutil detach "$mnt"
@@ -380,20 +375,15 @@ jobs:
           targetPlatform: StandaloneOSX
           unityVersion: auto
           # Keep the installed Editor in the Actions cache: installing it takes ~14 minutes (#355).
-          # arm64 only: game-ci's cache key has no architecture, so the Intel job would restore
-          # the arm64 Editor ("Bad CPU type"; game-ci/unity-builder#869), and a second 5.5 GB
-          # Editor doesn't fit the cache.
-          cacheUnityInstallationOnMac: ${{ matrix.arch == 'arm64' }}
+          cacheUnityInstallationOnMac: true
           buildName: VR2Gather
           buildsPath: Builds
           versioning: None
 
       # Zipped here: upload-artifact doesn't keep the symlinks in an .app bundle. The player is
-      # universal (x86_64 and arm64) whichever runner builds it, so only the arm64 job's goes out;
-      # the Intel job is a build check (#417). Not all of it runs on Intel: the ffmpeg libraries
-      # of the native libraries package are arm64 only (Dash).
+      # universal (x86_64 and arm64), but not all of it runs on Intel: the ffmpeg libraries of
+      # the native libraries package are arm64 only (Dash).
       - name: Zip
-        if: matrix.arch == 'arm64'
         run: |
           cd Builds/StandaloneOSX
           # The native libraries packages copy their libraries into the bundle after Unity has signed it,
@@ -403,7 +393,6 @@ jobs:
           zip -qry "$GITHUB_WORKSPACE/VR2Gather-macos-universal.zip" . -x '*DoNotShip*' '*DontShip*' '*.DS_Store'
 
       - uses: actions/upload-artifact@v7
-        if: matrix.arch == 'arm64'
         with:
           name: VR2Gather-macos-universal
           path: VR2Gather-macos-universal.zip

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.4.10] - 2026-12-13
 
 - The self player calibrates its point cloud to the HMD automatically, with cwipc_unity's reset view in a calibration world (#482, cwi-dis/cwipc_unity#108)
+- CI no longer builds on an Intel Mac (Homebrew has no Intel bottles for cwipc's dependencies any more); the macOS player is still universal (#431)
 - Requires cwipc_unity 8.3.3
 
 ## [1.4.9] - 2026-12-08
