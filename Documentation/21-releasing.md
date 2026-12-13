@@ -35,6 +35,8 @@ When the workflow is green, GitHub has a **draft** release `vX.Y.Z`: nobody sees
 
 `build.sh` uses the same names for local builds. Up to 1.4.5 the zips were `VR2Gather-windows.zip`, `VR2Gather-mac.zip` and `VR2Gather-linux.zip`, and up to 1.4.4 `VRTApp-Develop-built*.zip` (#367); nothing depends on these names.
 
+**macOS player:** the CI signs it ad hoc, but it isn't notarized, so after a download macOS asks for permission the first time it is opened (*System Settings → Privacy & Security → Open Anyway*). Say so in the release notes, with the alternative in Terminal: `xattr -dr com.apple.quarantine VR2Gather.app`. If macOS says the app is "damaged" instead, the signature is broken (#469).
+
 If a job fails for a passing reason, re-run the failed jobs: the release job then still drafts the release, or updates the draft. If the tagged commit itself needs a fix, delete the draft release and the tag (`gh release delete vX.Y.Z --cleanup-tag`), fix it, and tag again.
 
 A test of the release workflow, or an experiment build: push a tag `exp-<something>`, also on a branch. It gives a draft pre-release, with the `[next]` section of the changelog as notes. Delete it afterwards with `gh release delete exp-<something> --cleanup-tag`.

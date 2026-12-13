@@ -390,7 +390,14 @@ jobs:
           # which breaks the signature ("damaged" on macOS): sign it ad hoc again (#469).
           codesign --force --deep -s - VR2Gather.app
           codesign --verify --deep --strict VR2Gather.app
-          zip -qry "$GITHUB_WORKSPACE/VR2Gather-macos-universal.zip" . -x '*DoNotShip*' '*DontShip*' '*.DS_Store'
+          # ditto, not zip: the signature of a file in Contents/MacOS that isn't Mach-O (VRTrunservermac.sh)
+          # is kept in extended attributes, which zip leaves out, and then the whole app counts as
+          # unsigned (#469). Only the app goes in, not the debug-symbol folders next to it.
+          ditto -c -k --keepParent VR2Gather.app "$GITHUB_WORKSPACE/VR2Gather-macos-universal.zip"
+          # Check the signature as a user gets it: unpacked from the zip.
+          mkdir "$RUNNER_TEMP/zipcheck"
+          ditto -x -k "$GITHUB_WORKSPACE/VR2Gather-macos-universal.zip" "$RUNNER_TEMP/zipcheck"
+          codesign --verify --deep --strict "$RUNNER_TEMP/zipcheck/VR2Gather.app"
 
       - uses: actions/upload-artifact@v7
         with:

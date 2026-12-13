@@ -75,6 +75,13 @@ rm -f "$ZIP_PATH"
 if [ "$platform" = windows ] && command -v powershell.exe >/dev/null; then
 	# Git Bash on Windows usually has no zip
 	powershell.exe -NoProfile -Command "Get-ChildItem '$(cygpath -w "$BUILD_DIR")' | Where-Object { \$_.Name -notlike '*DoNotShip*' -and \$_.Name -notlike '*DontShip*' } | Compress-Archive -DestinationPath '$(cygpath -w "$ZIP_PATH")'"
+elif [ "$platform" != windows ] && [ "$platform" != linux ] && [ "$(uname -s)" = Darwin ]; then
+	# macOS player on a Mac, as in the CI (#469): sign ad hoc again (native libraries copied into
+	# the bundle after Unity signed it break the signature), and zip with ditto, which keeps the
+	# extended attributes that hold the signature of VRTrunservermac.sh. Only the app goes in.
+	codesign --force --deep -s - "$BUILD_DIR/$player"
+	codesign --verify --deep --strict "$BUILD_DIR/$player"
+	ditto -c -k --keepParent "$BUILD_DIR/$player" "$ZIP_PATH"
 else
 	# -y keeps symlinks, needed for macOS .app bundles
 	(cd "$BUILD_DIR" && zip -qry "$ZIP_PATH" . -x '*DoNotShip*' '*DontShip*' '*.DS_Store')
