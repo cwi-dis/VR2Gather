@@ -358,15 +358,40 @@ namespace VRT.UserRepresentation.PointCloud
             return pcReader.DetectHead(octreeVoxelization);
         }
 
+        // Head plus which way the body faces, for the self-calibration of the reset view (#482).
+        // Without this the interface's default is used, which never knows the body forward.
+        public DetectedBody? DetectBody(bool octreeVoxelization = false)
+        {
+            AsyncPointCloudReader pcReader = reader as AsyncPointCloudReader;
+            if (pcReader == null)
+            {
+                return null;
+            }
+            return pcReader.DetectBody(octreeVoxelization);
+        }
+
+        // The cameraconfig of a live capture, so the reset view knows where the cameras are (#482).
+        public string GetCaptureConfig()
+        {
+            AsyncPointCloudReader pcReader = reader as AsyncPointCloudReader;
+            if (pcReader == null)
+            {
+                return null;
+            }
+            return pcReader.GetCaptureConfig();
+        }
+
         /// <summary>
-        /// Switch the head detector (and its indicator) of the self player on or off from
-        /// config.json (#474). Both are in the prefab, disabled, wired in the Inspector.
+        /// Configure the head detector of the self player from config.json (#474). The detector
+        /// itself always runs: the self-calibration and the reset view need it (#482). The config
+        /// only decides whether it writes the detected head as stats records, and whether the
+        /// indicator (in the prefab, inactive) is shown.
         /// </summary>
         void _ConfigureHeadDetector()
         {
             var cfg = VRTConfig.Instance.HeadDetectorConfig;
             if (!TryGetComponent(out HeadDetector detector)) return;
-            detector.enabled = cfg.enabled;
+            detector.writeStats = cfg.enabled;
             detector.detectionInterval = cfg.detectionInterval;
             HeadIndicator indicator = GetComponentInChildren<HeadIndicator>(true);
             if (indicator != null) indicator.gameObject.SetActive(cfg.enabled && cfg.showIndicator);

@@ -236,7 +236,7 @@ namespace VRT.Core
 
         [Serializable]
         public class HeadDetectorConfigType {
-            [Tooltip("Detect the head in the self point cloud and write it as stats records, with the camera position (cwipc_unity HeadDetector)")]
+            [Tooltip("Write the head detected in the self point cloud as stats records, with the camera position (cwipc_unity HeadDetector). The detector itself always runs, for the self-calibration (#482)")]
             public bool enabled = false;
             [Tooltip("Seconds between detections")]
             public float detectionInterval = 0.2f;

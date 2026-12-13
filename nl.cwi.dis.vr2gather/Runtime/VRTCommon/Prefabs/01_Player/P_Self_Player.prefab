@@ -4370,7 +4370,7 @@ PrefabInstance:
     - target: {fileID: 1255647619390271626, guid: 3df3e1220f2164f448701a6de8084f92,
         type: 3}
       propertyPath: m_RaycastMask.m_Bits
-      value: 2147483745
+      value: 2147483873
       objectReference: {fileID: 0}
     - target: {fileID: 2442306273320644280, guid: 3df3e1220f2164f448701a6de8084f92,
         type: 3}
@@ -5231,7 +5231,7 @@ PrefabInstance:
     - target: {fileID: 8229381180640938747, guid: b200f6587d118224eba8467281481800,
         type: 3}
       propertyPath: m_RaycastMask.m_Bits
-      value: 2147483745
+      value: 2147483873
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5299,6 +5299,11 @@ PrefabInstance:
       propertyPath: pointCloudGO
       value: 
       objectReference: {fileID: 6341382799821854084}
+    - target: {fileID: 5503449293659493534, guid: 38346b54d1d6bda4d9a7bb0d5fcd4b9f,
+        type: 3}
+      propertyPath: pointCloudResetView
+      value: 
+      objectReference: {fileID: 3115438593496795532}
     - target: {fileID: 5503449293659493534, guid: 38346b54d1d6bda4d9a7bb0d5fcd4b9f,
         type: 3}
       propertyPath: m_ViewHeightAction.m_Reference
@@ -5436,6 +5441,18 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 38346b54d1d6bda4d9a7bb0d5fcd4b9f, type: 3}
+--- !u!114 &6825110016853729052 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5503449293659493534, guid: 38346b54d1d6bda4d9a7bb0d5fcd4b9f,
+    type: 3}
+  m_PrefabInstance: {fileID: 1357699632728378242}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ece3af5ec41a4a3aad17a44ee01b528, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &6825110016853729053 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5503449293659493535, guid: 38346b54d1d6bda4d9a7bb0d5fcd4b9f,
@@ -5580,7 +5597,7 @@ PrefabInstance:
     - target: {fileID: 1255647619390271626, guid: 3df3e1220f2164f448701a6de8084f92,
         type: 3}
       propertyPath: m_RaycastMask.m_Bits
-      value: 2147483745
+      value: 2147483873
       objectReference: {fileID: 0}
     - target: {fileID: 1722882099693224055, guid: 3df3e1220f2164f448701a6de8084f92,
         type: 3}
@@ -6369,7 +6386,7 @@ PrefabInstance:
     - target: {fileID: 2761784063978902503, guid: c1800acf6366418a9b5f610249000331,
         type: 3}
       propertyPath: m_RaycastMask.m_Bits
-      value: 2147483745
+      value: 2147483873
       objectReference: {fileID: 0}
     - target: {fileID: 2761784063978902503, guid: c1800acf6366418a9b5f610249000331,
         type: 3}
@@ -6653,7 +6670,7 @@ PrefabInstance:
     - target: {fileID: 8229381180640938747, guid: b200f6587d118224eba8467281481800,
         type: 3}
       propertyPath: m_RaycastMask.m_Bits
-      value: 2147483745
+      value: 2147483873
       objectReference: {fileID: 0}
     - target: {fileID: 8408429868716997126, guid: b200f6587d118224eba8467281481800,
         type: 3}
@@ -6739,7 +6756,7 @@ PrefabInstance:
     - target: {fileID: 2761784063978902503, guid: c1800acf6366418a9b5f610249000331,
         type: 3}
       propertyPath: m_RaycastMask.m_Bits
-      value: 2147483745
+      value: 2147483873
       objectReference: {fileID: 0}
     - target: {fileID: 2761784063978902503, guid: c1800acf6366418a9b5f610249000331,
         type: 3}
@@ -8168,6 +8185,18 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 629492550516090169}
+    - targetCorrespondingSourceObject: {fileID: 426937040433907628, guid: 21abad33e8196954b8f19e6b888a67a4,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6479976257107318737}
+    - targetCorrespondingSourceObject: {fileID: 426937040433907628, guid: 21abad33e8196954b8f19e6b888a67a4,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3115438593496795532}
+    - targetCorrespondingSourceObject: {fileID: 426937040433907628, guid: 21abad33e8196954b8f19e6b888a67a4,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5310776484814560171}
     - targetCorrespondingSourceObject: {fileID: 4012052827202430640, guid: 21abad33e8196954b8f19e6b888a67a4,
         type: 3}
       insertIndex: -1
@@ -8427,7 +8456,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6341382799821854084}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ff0ef4ec51e4c47febed52d4c6cfa59a, type: 3}
   m_Name: 
@@ -8453,12 +8482,200 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  bodyDetected:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 6479976257107318737}
+        m_TargetAssemblyTypeName: Cwipc.PointCloudSelfCalibration, Cwipc
+        m_MethodName: AddDetection
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   worldCentroid: {x: 0, y: 0, z: 0}
   worldTop: {x: 0, y: 0, z: 0}
   confidence: 0
+  worldForward: {x: 0, y: 0, z: 0}
+  forwardConfidence: 0
   timestamp: 0
   diagnostics: 
   detectionDurationMs: 0
+--- !u!114 &6479976257107318737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6341382799821854084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: baba40a907fee41fca0dccb4f84fbd0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cwipc::Cwipc.PointCloudSelfCalibration
+  hmd: {fileID: 6931174748990271404}
+  pointCloudTransform: {fileID: 0}
+  applyEstimate: 1
+  minHeadConfidence: 0.5
+  stillDistance: 0.03
+  stillAngle: 3
+  stillTime: 0.5
+  forwardStableAngle: 10
+  forwardStableTime: 0.5
+  maxPitch: 60
+  writeStats: 1
+  fit:
+    windowSize: 20
+    outlierAngle: 20
+    outlierDistance: 0.25
+    minInliers: 3
+    agreedDistance: 0.05
+    agreedAngle: 5
+    keepAgreedDistance: 0.1
+    keepAgreedAngle: 10
+  lastStatus: 0
+  hmdStill: 0
+  estimateYaw: 0
+  estimateOffset: {x: 0, y: 0, z: 0}
+  estimateInliers: 0
+  residualDistance: 0
+  residualAngle: 0
+  agreed: 0
+--- !u!114 &3115438593496795532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6341382799821854084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a86d17fb8ba747f197db34c6933b19d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cwipc::Cwipc.PointCloudResetView
+  selfCalibration: {fileID: 6479976257107318737}
+  hmd: {fileID: 6931174748990271404}
+  readCaptureSetupFromCapturer: 1
+  captureSetup:
+    cameraCount: 4
+    targetPositionInCapture: {x: 0, y: 0, z: 0}
+    primaryCameraPositionInCapture: {x: 0, y: 0, z: 0}
+    cameraPositionsInCapture: []
+    cameraForwardsInCapture: []
+  rules:
+    factStaleAfterSeconds: 1
+    targetToleranceMetres: 0.15
+    targetHysteresisMetres: 0.05
+    facingToleranceDegrees: 20
+    facingHysteresisDegrees: 10
+    turnHintAfterSeconds: 8
+    progressMetres: 0.05
+    noProgressSeconds: 15
+    closeEnoughMetres: 0.5
+    giveUpAfterSeconds: 120
+    armsLoweredMinDropMetres: 0.5
+    armsLoweredMaxPlaneTiltDegrees: 25
+    armsLoweredMinHandDistanceMetres: 0.15
+    confirmArmsLoweredSeconds: 1
+  assumeHmdTrackedWithoutXrDevice: 1
+  confirmWithoutControllers: 1
+  beginResetViewOnStart: 0
+  writeStats: 1
+  begun:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 5310776484814560171}
+        m_TargetAssemblyTypeName: Cwipc.PointCloudCalibrationWorld, Cwipc
+        m_MethodName: EnterCalibrationWorld
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 3484654235810482946}
+        m_TargetAssemblyTypeName: VRT.Pilots.Common.VRTHeadsUpDisplay, VRT.Pilots.Common
+        m_MethodName: Hide
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  stageChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  ended:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 5310776484814560171}
+        m_TargetAssemblyTypeName: Cwipc.PointCloudCalibrationWorld, Cwipc
+        m_MethodName: LeaveCalibrationWorld
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 6825110016853729052}
+        m_TargetAssemblyTypeName: ViewAdjust, Cwipc
+        m_MethodName: PointCloudResetViewEnded
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  resetViewRunning: 0
+  stage: 0
+  instructionId: 0
+  ending: 0
+--- !u!114 &5310776484814560171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6341382799821854084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 377f62ac4c82b4e1da145f3adb122774, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Cwipc::Cwipc.PointCloudCalibrationWorld
+  hmdCamera: {fileID: 1152696687286928520}
+  resetView: {fileID: 3115438593496795532}
+  calibrationLayerName: Calibration
+  calibrationWorldPrefab: {fileID: 622054516504092038, guid: 73cec897566234f5b98a66eed8b802d1, type: 3}
+  captureCameraPrefab: {fileID: 1404982375011471813, guid: 9027fa5e2829c40ae8c800697f095f94, type: 3}
+  alsoShowInCalibrationWorld:
+  - {fileID: 1310974505417587039}
+  - {fileID: 5341018814333240860}
+  panelMarginMetres: 0.1
+  panelHeightMetres: 0.8
+  followAngleDegrees: 30
+  followDelaySeconds: 1
+  followSpeedDegreesPerSecond: 120
+  panelFallbackDistanceMetres: 2.5
+  unhappyColor: {r: 0.25, g: 0.35, b: 0.6, a: 1}
+  happyColor: {r: 1, g: 0.8, b: 0.3, a: 1}
+  colorChangeSeconds: 0.5
+  doneMomentSeconds: 2
 --- !u!4 &6381676664954128352 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 395634977143772616, guid: 21abad33e8196954b8f19e6b888a67a4,
