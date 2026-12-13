@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [next] - unreleased
+## [1.4.10] - 2026-12-13
 
 - The self player calibrates its point cloud to the HMD automatically, with cwipc_unity's reset view in a calibration world (#482, cwi-dis/cwipc_unity#108)
 - Requires cwipc_unity 8.3.3
