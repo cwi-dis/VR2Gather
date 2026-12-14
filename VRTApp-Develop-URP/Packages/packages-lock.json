@@ -347,7 +347,7 @@
         "com.unity.ugui": "2.0.0",
         "com.unity.xr.interaction.toolkit": "3.3.0"
       },
-      "hash": "14d38dc13b5bca5d4615d5bf60289eb48c128878"
+      "hash": "a8541c73175eafb697cac197c500ca3e8f85c8f8"
     },
     "nl.cwi.dis.vr2gather": {
       "version": "file:../../nl.cwi.dis.vr2gather",
