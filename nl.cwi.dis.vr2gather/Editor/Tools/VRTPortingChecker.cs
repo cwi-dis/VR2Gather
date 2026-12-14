@@ -251,6 +251,7 @@ namespace VRT.Tools
             new ScenarioRegistryCheck(),
             new RenderPipelineMaterialsCheck(),
             new UILayersCheck(),
+            new CalibrationLayerCheck(),
             new HandTrackingCheck(),
             new OrchestratorRefCheck(),
             new SceneLoadCheck(),
@@ -735,6 +736,51 @@ namespace VRT.Tools
                 OpenAction = () => SettingsService.OpenProjectSettings("Project/Tags and Layers"),
                 OpenLabel = "Open Settings",
             };
+        }
+    }
+
+    // The self player's point cloud reset view (cwipc_unity's PointCloudCalibrationWorld) needs a
+    // layer named "Calibration" for its calibration world; without it the calibration world is left
+    // out with only a log warning (#483). Only the name matters. The Fix puts it in layer 7, as in
+    // the development projects, or else in the first free layer from 8 up.
+    class CalibrationLayerCheck : PortingCheck
+    {
+        public override string Name => "Calibration Layer";
+        public override CheckCategory Category => CheckCategory.Global;
+
+        const string LayerName = "Calibration";
+
+        protected override CheckResult Run()
+        {
+            int layer = LayerMask.NameToLayer(LayerName);
+            if (layer >= 0)
+                return new CheckResult { Status = CheckStatus.OK, Summary = $"Layer {layer} is '{LayerName}'" };
+            int free = FreeLayer();
+            return new CheckResult
+            {
+                Status = CheckStatus.Warning,
+                Summary = $"No '{LayerName}' layer: the point cloud reset view runs without its calibration world",
+                Details = new List<string> { free >= 0 ? $"Fix adds '{LayerName}' as layer {free}" : "No free layer: free one in Tags and Layers, then name it 'Calibration'" },
+                FixAction = free >= 0 ? () => AddLayer(free) : null,
+                OpenAction = () => SettingsService.OpenProjectSettings("Project/Tags and Layers"),
+                OpenLabel = "Open Settings",
+            };
+        }
+
+        static int FreeLayer()
+        {
+            if (string.IsNullOrEmpty(LayerMask.LayerToName(7))) return 7;
+            for (int i = 8; i < 32; i++)
+                if (string.IsNullOrEmpty(LayerMask.LayerToName(i))) return i;
+            return -1;
+        }
+
+        static void AddLayer(int layer)
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            tagManager.FindProperty("layers").GetArrayElementAtIndex(layer).stringValue = LayerName;
+            tagManager.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
         }
     }
 

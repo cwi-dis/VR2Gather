@@ -31,6 +31,6 @@ The root of `P_Self_Player` is XRI's XR Origin (a nested prefab from the XRI Sta
 
 ## When it breaks
 
-1. Run the Porting Check (Tools → VR2Gather Porting Check): it covers the OpenXR hand tracking features, the Teleport interaction layer, the input actions and the UI layers.
+1. Run the Porting Check (Tools → VR2Gather Porting Check): it covers the OpenXR hand tracking features, the Teleport interaction layer, the input actions, the UI layers and the Calibration layer of the point cloud reset view.
 2. Look in the log for `VRTInitializer:` lines (XR on or off at startup) and `FixInteractors:` lines (with `debug` on in `FixInteractorGameObjects`).
 3. Check the XR Plug-in Management and OpenXR settings above for the platform you're building for, especially after a Unity or package update: interaction profiles and features are sometimes reset.

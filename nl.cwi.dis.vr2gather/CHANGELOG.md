@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [next] - unreleased
 
+- Porting Check: checks for the Calibration layer the point cloud reset view needs, with a Fix (#483)
+
 ## [1.4.10] - 2026-12-14
 
 - The self player calibrates its point cloud to the HMD automatically, with cwipc_unity's reset view in a calibration world; the calibration survives scene changes, and putting the headset back on only needs a quick re-fit (#482, cwi-dis/cwipc_unity#108, cwi-dis/cwipc_unity#119)
