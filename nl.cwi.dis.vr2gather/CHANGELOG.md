@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows players no longer crash on the first Orbbec point cloud (cwi-dis/cwipc_unity#118)
 - CI no longer builds on an Intel Mac (Homebrew has no Intel bottles for cwipc's dependencies any more); the macOS player is still universal (#431)
 - The macOS player's signature survives the zip, so macOS no longer calls a downloaded player "damaged" (#469)
-- Requires cwipc_unity 8.3.4
+- Requires cwipc_unity 8.3.5
 
 ## [1.4.9] - 2026-12-08
 
