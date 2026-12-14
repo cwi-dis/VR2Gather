@@ -5,12 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.10] - 2026-12-13
+## [1.4.10] - 2026-12-14
 
-- The self player calibrates its point cloud to the HMD automatically, with cwipc_unity's reset view in a calibration world (#482, cwi-dis/cwipc_unity#108)
+- The self player calibrates its point cloud to the HMD automatically, with cwipc_unity's reset view in a calibration world; the calibration survives scene changes, and putting the headset back on only needs a quick re-fit (#482, cwi-dis/cwipc_unity#108, cwi-dis/cwipc_unity#119)
+- Windows players no longer crash on the first Orbbec point cloud (cwi-dis/cwipc_unity#118)
 - CI no longer builds on an Intel Mac (Homebrew has no Intel bottles for cwipc's dependencies any more); the macOS player is still universal (#431)
 - The macOS player's signature survives the zip, so macOS no longer calls a downloaded player "damaged" (#469)
-- Requires cwipc_unity 8.3.3
+- Requires cwipc_unity 8.3.4
 
 ## [1.4.9] - 2026-12-08
 
